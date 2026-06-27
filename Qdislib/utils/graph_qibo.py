@@ -50,6 +50,39 @@ except ImportError:
     pycompss_available = False
 
 
+# Qiskit instruction names that differ from their Qibo gate-class names.
+_QISKIT_TO_QIBO_GATE = {
+    "cx": "CNOT",
+    "ccx": "TOFFOLI",
+    "cnot": "CNOT",
+    "toffoli": "TOFFOLI",
+}
+
+
+def _resolve_qibo_gate_class(gate_name):
+    """Resolve a stored gate name to a ``qibo.gates`` class.
+
+    Handles the three name sources that flow through the DAG:
+
+    - Qibo class names with mixed case (e.g. ``iSWAP``, ``fSim``) — used as-is,
+      so they must not be upper-cased.
+    - Qibo class names that are already upper-case (e.g. ``CZ``, ``H``).
+    - Qiskit instruction names (lower-case, e.g. ``cz``, ``rx``), including the
+      ones whose name differs from Qibo's (``cx`` -> ``CNOT``, ``ccx`` ->
+      ``TOFFOLI``).
+    """
+    alias = _QISKIT_TO_QIBO_GATE.get(gate_name.lower())
+    if alias is not None:
+        return getattr(gates, alias)
+    if hasattr(gates, gate_name):
+        return getattr(gates, gate_name)
+    if hasattr(gates, gate_name.upper()):
+        return getattr(gates, gate_name.upper())
+    raise AttributeError(
+        f"Cannot resolve a qibo.gates class for gate name '{gate_name}'"
+    )
+
+
 def circuit_qibo_to_dag(circuit: models.Circuit, obs_I=None) -> networkx.DiGraph:
     """Convert a Qibo circuit into a directed acyclic graph (DAG) where each node represents a gate.
 
@@ -296,8 +329,10 @@ def dag_to_circuit_qibo(dag: networkx.DiGraph, num_qubits: int) -> models.Circui
         qubits = node_data["qubits"]
         parameters = node_data["parameters"]
 
-        # Get the gate class from the qibo.gates module
-        gate_class = getattr(gates, gate_name)
+        # Get the gate class from the qibo.gates module. Resolve from the
+        # original (non-upper-cased) name so mixed-case gates (iSWAP, fSim) and
+        # Qiskit names (cx -> CNOT) map correctly.
+        gate_class = _resolve_qibo_gate_class(node_data["gate"])
 
         # Get the signature of the gate's __init__ method
         signature = inspect.signature(gate_class.__init__)
@@ -487,8 +522,10 @@ def _dag_to_circuit_qibo_subcircuits(
         qubits = node_data["qubits"]
         parameters = node_data["parameters"]
 
-        # Get the gate class from the qibo.gates module
-        gate_class = getattr(gates, gate_name)
+        # Get the gate class from the qibo.gates module. Resolve from the
+        # original (non-upper-cased) name so mixed-case gates (iSWAP, fSim) and
+        # Qiskit names (cx -> CNOT) map correctly.
+        gate_class = _resolve_qibo_gate_class(node_data["gate"])
 
         # Get the signature of the gate's __init__ method
         signature = inspect.signature(gate_class.__init__)
