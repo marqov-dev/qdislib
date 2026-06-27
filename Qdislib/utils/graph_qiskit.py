@@ -31,6 +31,7 @@ from qiskit import QuantumRegister
 from qiskit import ClassicalRegister
 
 from Qdislib.utils.graph_qibo import _update_qubits_serie
+from Qdislib.utils.graph_qibo import _attach_identity_observables
 
 try:
     from pycompss.api.task import task
@@ -134,19 +135,7 @@ def circuit_qiskit_to_dag(circuit: QuantumCircuit, obs_I=None) -> networkx.DiGra
                         and not dag.has_edge(pred_gate, gate_name)
                     ):
                         dag.add_edge(pred_gate, gate_name, color="red")
-    if obs_I:
-        sinks = [node for node in dag.nodes if dag.out_degree(node) == 0]
-        for idx, i in enumerate(obs_I):
-            if i == "I":
-                for elem in sinks:
-                    if dag.nodes[elem].get("qubits") == (idx,):
-                        dag.add_node(
-                            f"OBSI_{idx}",
-                            gate="Observable I",
-                            qubits=(idx,),
-                            parameters=(),
-                        )
-                        dag.add_edge(elem, f"OBSI_{idx}", color="blue")
+    _attach_identity_observables(dag, obs_I)
     return dag
 
 

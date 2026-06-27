@@ -50,6 +50,36 @@ except ImportError:
     pycompss_available = False
 
 
+def _attach_identity_observables(dag, obs_I):
+    """Attach an ``Observable I`` marker to the last gate acting on each identity qubit.
+
+    The marker must attach to the topologically last gate that touches the qubit.
+    That gate may be a multi-qubit gate which continues on another qubit, so it is
+    not necessarily a graph sink — the previous sink-only check silently dropped
+    identity observables in that case.
+    """
+    if not obs_I:
+        return dag
+    topo = list(networkx.topological_sort(dag))
+    for idx, observable in enumerate(obs_I):
+        if observable != "I":
+            continue
+        last = None
+        for node in topo:
+            qubits = dag.nodes[node].get("qubits")
+            if qubits and idx in qubits:
+                last = node
+        if last is not None:
+            dag.add_node(
+                f"OBSI_{idx}",
+                gate="Observable I",
+                qubits=(idx,),
+                parameters=(),
+            )
+            dag.add_edge(last, f"OBSI_{idx}", color="blue")
+    return dag
+
+
 def circuit_qibo_to_dag(circuit: models.Circuit, obs_I=None) -> networkx.DiGraph:
     """Convert a Qibo circuit into a directed acyclic graph (DAG) where each node represents a gate.
 
@@ -129,19 +159,7 @@ def circuit_qibo_to_dag(circuit: models.Circuit, obs_I=None) -> networkx.DiGraph
                 ):
                     dag.add_edge(pred_gate, gate_name, color="red")
 
-    if obs_I:
-        sinks = [node for node in dag.nodes if dag.out_degree(node) == 0]
-        for idx, i in enumerate(obs_I):
-            if i == "I":
-                for elem in sinks:
-                    if dag.nodes[elem].get("qubits") == (idx,):
-                        dag.add_node(
-                            f"OBSI_{idx}",
-                            gate="Observable I",
-                            qubits=(idx,),
-                            parameters=(),
-                        )
-                        dag.add_edge(elem, f"OBSI_{idx}", color="blue")
+    _attach_identity_observables(dag, obs_I)
 
     return dag
 
