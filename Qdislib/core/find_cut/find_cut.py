@@ -215,9 +215,9 @@ def _find_best_kernighan_lin_partition(graph, max_qubits, max_cuts=8, num_runs=1
         cutset_size = len(cutset)
         flag = False
         for ele in sorted(list(c) for c in partition):
-            if max_qubits and len(ele) > max_qubits:
+            if max_qubits is not None and len(ele) > max_qubits:
                 flag = True
-        if max_cuts and cutset_size > max_cuts:
+        if max_cuts is not None and cutset_size > max_cuts:
             flag = True
         if flag:
             break
@@ -259,12 +259,12 @@ def _find_best_girvan_newman_cutset(graph, max_qubits, max_cuts):
 
         flag = True
         for ele in sorted(list(c) for c in partition_list):
-            if max_qubits and len(ele) > max_qubits:
+            if max_qubits is not None and len(ele) > max_qubits:
                 flag = False
         if flag:
             break
 
-    if max_cuts and len(cut_edges) > max_cuts:
+    if max_cuts is not None and len(cut_edges) > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []
@@ -292,7 +292,7 @@ def _find_best_spectral_clustering(graph, clusters, max_qubits, max_cuts):
 
     flag = False
     for cluster_id, nodes in clusters.items():
-        if max_qubits and len(nodes) > max_qubits:
+        if max_qubits is not None and len(nodes) > max_qubits:
             flag = True
 
     if flag:
@@ -308,7 +308,7 @@ def _find_best_spectral_clustering(graph, clusters, max_qubits, max_cuts):
             gates_list = [value["gate"] for value in data.values()]
             cut_edges = cut_edges + gates_list
 
-    if max_cuts and len(cut_edges) > max_cuts:
+    if max_cuts is not None and len(cut_edges) > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []
@@ -342,7 +342,7 @@ def _metis_partition(graph, num_clusters, max_nodes_per_cluster, max_cuts):
             data = graph.get_edge_data(u, v)
             gates_list = [value["gate"] for value in data.values()]
             cut_edges = cut_edges + gates_list
-    if max_cuts and len(cut_edges) > max_cuts:
+    if max_cuts is not None and len(cut_edges) > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []

@@ -172,6 +172,7 @@ def wire_cutting(
             for c in networkx.connected_components(dag.to_undirected())
         ]
         results = []
+        matched_cuts = 0
         for s in S:
             num_qubits = _max_qubit(s)
             tmp_cuts = []
@@ -179,6 +180,7 @@ def wire_cutting(
                 if s.has_edge(*c):
                     tmp_cuts.append(c)
             if tmp_cuts:
+                matched_cuts += len(tmp_cuts)
                 graphs = _generate_wire_cutting(
                     s, tmp_cuts, num_qubits=num_qubits, qpu=qpu
                 )
@@ -196,7 +198,9 @@ def wire_cutting(
                 results.append(expected_value)
         if sync:
             results = compss_wait_on(results)
-        final_recons = 1 / (2 ** len(cut)) * math.prod(results)
+        # Normalize by the number of cuts actually applied across components, not
+        # len(cut): a cut that matches no component must not add a 1/2 factor.
+        final_recons = 1 / (2 ** matched_cuts) * math.prod(results)
         return final_recons
     else:
         num_qubits = _max_qubit(dag)
