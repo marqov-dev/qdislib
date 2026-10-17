@@ -96,7 +96,7 @@ class QiboBackend(BaseBackend):
         from qibo import gates
 
         qibo.set_backend(self._platform)
-        qc = CircuitConverter.to_qibo(circuit)
+        qc = CircuitConverter.to_qibo(circuit).copy(deep=True)
         if not qc.measurements:
             qc.add(gates.M(*range(qc.nqubits)))
         result = qc(nshots=shots)

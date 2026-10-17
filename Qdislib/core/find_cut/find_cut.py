@@ -218,9 +218,9 @@ def _find_best_kernighan_lin_partition(
         cutset_size = sum(edge[2].get("weight", 1) for edge in cutset)
         flag = False
         for ele in sorted(list(c) for c in partition):
-            if max_qubits and len(ele) > max_qubits:
+            if max_qubits is not None and len(ele) > max_qubits:
                 flag = True
-        if max_cuts and cutset_size > max_cuts:
+        if max_cuts is not None and cutset_size > max_cuts:
             flag = True
         # This run violates the qubit/cut budget: skip it and try the next
         # random partition rather than abandoning the whole search.
@@ -265,12 +265,12 @@ def _find_best_girvan_newman_cutset(graph, max_qubits, max_cuts):
 
         flag = True
         for ele in sorted(list(c) for c in partition_list):
-            if max_qubits and len(ele) > max_qubits:
+            if max_qubits is not None and len(ele) > max_qubits:
                 flag = False
         if flag:
             break
 
-    if max_cuts and cut_wires > max_cuts:
+    if max_cuts is not None and cut_wires > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []
@@ -304,7 +304,7 @@ def _find_best_spectral_clustering(graph, clusters, max_qubits, max_cuts, seed=N
 
     flag = False
     for cluster_id, nodes in clusters.items():
-        if max_qubits and len(nodes) > max_qubits:
+        if max_qubits is not None and len(nodes) > max_qubits:
             flag = True
 
     if flag:
@@ -320,7 +320,7 @@ def _find_best_spectral_clustering(graph, clusters, max_qubits, max_cuts, seed=N
             # gates_list = [value["gate"] for value in data.values()]
             cut_edges = cut_edges + [gate["gate"]]
 
-    if max_cuts and len(cut_edges) > max_cuts:
+    if max_cuts is not None and len(cut_edges) > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []
@@ -346,7 +346,7 @@ def _metis_partition(graph, num_clusters, max_nodes_per_cluster, max_cuts):
 
     # Check for cluster size constraint violations
     for cluster_id, nodes in clusters.items():
-        if max_nodes_per_cluster and len(nodes) > max_nodes_per_cluster:
+        if max_nodes_per_cluster is not None and len(nodes) > max_nodes_per_cluster:
             logger.info(f"Cluster {cluster_id} exceeds the max size.")
             return [], []
 
@@ -357,7 +357,7 @@ def _metis_partition(graph, num_clusters, max_nodes_per_cluster, max_cuts):
             # data = graph.get_edge_data(u, v)
             # gates_list = [value["gate"] for value in data.values()]
             cut_edges = cut_edges + [gate["gate"]]
-    if max_cuts and len(cut_edges) > max_cuts:
+    if max_cuts is not None and len(cut_edges) > max_cuts:
         return [], []
     elif cut_edges == []:
         return [], []

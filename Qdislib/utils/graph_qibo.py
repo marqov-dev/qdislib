@@ -76,8 +76,17 @@ def _resolve_qibo_gate(name: str):
             for attr in dir(gates)
             if isinstance((obj := getattr(gates, attr, None)), type)
         }
+    _ALIASES = {
+        "CX": "CNOT",
+        "CCX": "TOFFOLI",
+        "CNOT": "CNOT",
+        "TOFFOLI": "TOFFOLI",
+    }
+    uname = name.upper()
+    if uname in _ALIASES:
+        uname = _ALIASES[uname]
     try:
-        return _QIBO_GATE_BY_UPPER[name.upper()]
+        return _QIBO_GATE_BY_UPPER[uname]
     except KeyError:
         raise AttributeError(f"qibo.gates has no gate class {name!r}")
 
